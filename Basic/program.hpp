@@ -9,11 +9,9 @@
 #define _program_h
 
 #include <string>
-#include <vector>
-#include <set>
+#include <map>
 #include <unordered_map>
 #include "statement.hpp"
-
 
 class Statement;
 
@@ -145,8 +143,11 @@ public:
 
 private:
 
-    // Fill this in with whatever types and instance variables you need
-    //todo
+    // Map of line number to source line (including line number preserved as entered)
+    std::map<int, std::string> sourceLines;
+    // Map of line number to parsed statement (owned pointers)
+    std::map<int, Statement*> parsed;
+
 };
 
 #endif
