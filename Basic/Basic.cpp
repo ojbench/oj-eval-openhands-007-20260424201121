@@ -22,6 +22,7 @@ static void runProgram(Program &program, EvalState &state);
 static void runProgramFrom(Program &program, EvalState &state, int startLine);
 static bool parseIntStrict(const std::string &s, int &out);
 static std::string trimCopy(const std::string &s);
+static bool g_quit = false;
 
 /* Main program */
 
@@ -32,6 +33,7 @@ int main() {
         try {
             std::string input;
             if (!std::getline(std::cin, input)) break;
+            if (g_quit) break;
             if (input.empty()) continue;
             processLine(input, program, state);
         } catch (ErrorException &ex) {
@@ -73,14 +75,25 @@ static void executeStatement(const std::string &stmt, Program &program, EvalStat
         std::string rest = stmt.substr(stmt.find(cmd) + cmd.size());
         TokenScanner s2; s2.ignoreWhitespace(); s2.scanNumbers(); s2.setInput(rest);
         Expression *exp = parseExp(s2);
-        (void) exp->eval(state);
+        try {
+            (void) exp->eval(state);
+        } catch (...) {
+            delete exp;
+            throw;
+        }
         delete exp;
         return;
     } else if (ucmd == "PRINT") {
         std::string rest = stmt.substr(stmt.find(cmd) + cmd.size());
         TokenScanner s2; s2.ignoreWhitespace(); s2.scanNumbers(); s2.setInput(rest);
         Expression *exp = parseExp(s2);
-        int val = exp->eval(state);
+        int val;
+        try {
+            val = exp->eval(state);
+        } catch (...) {
+            delete exp;
+            throw;
+        }
         delete exp;
         std::cout << val << std::endl;
         return;
@@ -174,7 +187,8 @@ static void executeStatement(const std::string &stmt, Program &program, EvalStat
         state.Clear();
         return;
     } else if (ucmd == "QUIT") {
-        std::exit(0);
+        g_quit = true;
+        return;
     } else {
         error("SYNTAX ERROR");
     }
